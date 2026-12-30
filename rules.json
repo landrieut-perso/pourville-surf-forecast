@@ -1,0 +1,11 @@
+{
+  "minH": 0.6,
+  "maxH": 2.5,
+  "minP": 6,
+  "maxW": 30,
+  "tide": 70,
+  "minE": 100,
+  "wind": "strict",
+  "dirs": ["SW", "WSW", "W", "WNW"],
+  "notify": ["go"]
+}
