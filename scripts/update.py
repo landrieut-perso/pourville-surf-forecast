@@ -71,18 +71,30 @@ def build():
     days = []
     for n in range(DAYS):
         d = (today + timedelta(days=n)).isoformat()
-        slots = []
+        slots, gap = [], None
         for i in range(3):
             k = f"{d}T{HOURS[i]:02d}:00"
-            h, per, dr, ws, wd = H.get(k), PP.get(k) or P.get(k), DR.get(k), WS.get(k), WD.get(k)
-            if None in (h, per, dr, ws, wd):
-                raise SystemExit(f"Missing forecast data for {k}")
+            v = {"wave height": H.get(k), "wave period": PP.get(k) or P.get(k), "wave direction": DR.get(k),
+                 "wind speed": WS.get(k), "wind direction": WD.get(k)}
+            lack = [name for name, x in v.items() if x is None]
+            if lack:
+                if i < 2:                      # morning and afternoon are required
+                    gap = (k, lack)
+                    break
+                slots.append(list(slots[1]))   # the night slot is not used for alerts: copy the afternoon
+                continue
+            h, per, dr, ws, wd = v.values()
             rain = sum(PR.get(f"{d}T{x:02d}:00") or 0 for x in range(*RAIN[i]))
             # energy: ~2 * height^2 * period^2 reproduces Surf-Forecast's kJ figures within ~10%
             slots.append([round(h, 1), compass(dr), round(per), round(2 * h * h * per * per),
                           round(ws), compass(wd), wind_state(wd), round(rain)])
+        if gap:   # the models do not reach this far: keep the days we have instead of failing
+            print(f"Forecast ends before {gap[0]} (no {', '.join(gap[1])}); keeping {len(days)} day(s)", file=sys.stderr)
+            break
         sr, ss = sun[d]
         days.append([d, sr[11:16], ss[11:16], slots])
+    if len(days) < 3:
+        raise SystemExit(f"Only {len(days)} day(s) of forecast data available, not updating")
     sst = [v for v in mh.get("sea_surface_temperature", []) if v is not None]
     return {
         "generated": datetime.now(TZ).isoformat(timespec="minutes"),
