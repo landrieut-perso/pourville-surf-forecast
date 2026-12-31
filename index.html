@@ -107,6 +107,10 @@ footer{font-size:.85rem;padding:0 4px}a{color:var(--sea)}
 .cal{max-width:none;overflow-x:auto;padding-bottom:6px}.mg{display:flex;gap:8px;width:max-content}.cw{flex:0 0 42px}
 .upd{margin:2px 0 0;font-size:.95rem;font-weight:600;color:var(--sea)}
 .lg[aria-pressed=false]{opacity:1;text-decoration:none}.legend.filtering .lg[aria-pressed=false]{opacity:.5}.lg[aria-pressed=true]{background:var(--sea);color:#fff}.lg[aria-pressed=true] i{outline:2px solid #fff}
+.cam{padding:10px}.camframe{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#0b2b3a,#1c5a73);display:flex;align-items:center;justify-content:center}.camframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.camgo{padding:12px 24px;font-size:1.05rem;background:#fff;color:#000}
+.hscroll{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 14px;-webkit-overflow-scrolling:touch}.dgrp{flex:0 0 auto;scroll-snap-align:start}
+.dh{display:flex;align-items:baseline;gap:8px;margin:0 4px 8px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}.dh b{font-size:1.5rem;font-weight:800}.dh span{font-size:1.05rem;color:var(--mute);font-weight:600}.dh em{font-style:normal;font-size:.72rem;font-weight:700;background:var(--sea);color:#fff;border-radius:999px;padding:2px 9px}
+.dcards{display:flex;gap:10px;align-items:flex-start}.dcards .card{flex:0 0 272px;margin:0;padding:12px 14px;font-size:.9rem;line-height:1.4}.dcards .card.xp{flex-basis:520px}.dcards .big{font-size:1.15rem;margin:2px 0 4px}.dcards .badge{font-size:.8rem;padding:1px 8px}.dcards .meta{margin-top:4px;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -133,12 +137,16 @@ footer{font-size:.85rem;padding:0 4px}a{color:var(--sea)}
 <h2>Next 14 days</h2>
 <div class="cal" id="cal"></div>
 <p class="tides">Green: good. Orange: almost. White: forecast but no good window. Grey: no forecast. Tap a green or orange day to see its windows.</p>
+<h2>Live webcam</h2>
+<div class="card cam"><div class="camframe" id="camframe"><button type="button" id="camgo" class="camgo">&#9654; Watch live</button></div>
+<p class="tides" style="margin:8px 4px 2px">Live view of Pourville by Viewsurf. <a href="https://viewsurf.com/univers/surf/vue/12264-france-haute-normandie-pourville-live" target="_blank" rel="noopener">Open on Viewsurf</a> &middot; <a href="https://viewsurf.com/univers/surf/vue/12260-france-haute-normandie-pourville-panoramique-video" target="_blank" rel="noopener">Panoramic video</a> &middot; <a href="https://viewsurf.com/univers/surf/vue/12262-france-haute-normandie-pourville-panoramique-hd" target="_blank" rel="noopener">Panoramic HD</a></p></div>
 <h2>Best windows, in time order</h2>
 <p class="sub">Each card shows that day’s tide as a black line, with its surf window highlighted. Tap a chart to enlarge it. Tap a legend item to show only those windows. Tap it again to show all.</p>
 <div class="card chart"><div class="legend"><button type="button" class="lg" data-f="go" aria-pressed="false"><i style="background:#17794d"></i>Good to surf</button><button type="button" class="lg" data-f="maybe" aria-pressed="false"><i style="background:#e08a00"></i>Almost, one thing is off</button><button type="button" class="lg" data-f="no" aria-pressed="false"><i style="background:#9aa3a6"></i>Not worth it</button></div></div>
 <div id="top"></div>
 
 <h2>All surf windows, day by day</h2>
+<p class="sub" style="margin:-4px 4px 8px">Swipe sideways to see more days.</p>
 <div id="days"></div>
 
 
@@ -200,7 +208,7 @@ function when(e){const w=e.w.w;return dls(e.d)+', '+(w?hm(w[0])+' to '+hm(w[1]):
 function card(e,top){const[h,dir,per,kj,ws,wd,st,rain]=e.row;const B={go:'Good to surf',maybe:'Almost. One thing is off',no:'Not worth it'}[e.level];
 const fail=e.chk.filter(c=>!c[0]).map(c=>c[1].toLowerCase());
 return `<div class="card slot ${e.level}${e.past?' past':''}"${top?` id="w-${e.d}-${e.i}" data-day="${e.d}"`:''}><span class="badge ${e.level}">${B}${e.past?' (time passed)':''}</span>
-<div class="meta">${dls(e.d)}, ${e.label.toLowerCase()}</div><div class="big">${e.w.w?hm(e.w.w[0])+' to '+hm(e.w.w[1]):'No low-tide window'}</div><p class="sumtxt">${why(e)}</p><button type="button" class="chartbtn" aria-expanded="false" aria-label="Expand tide chart">${miniChart(e)}</button>
+<div class="meta">${top?dls(e.d)+', '+e.label.toLowerCase():e.label}</div><div class="big">${e.w.w?hm(e.w.w[0])+' to '+hm(e.w.w[1]):'No low-tide window'}</div><p class="sumtxt">${why(e)}</p><button type="button" class="chartbtn" aria-expanded="false" aria-label="Expand tide chart">${miniChart(e)}</button>
 <details class="det"><summary>Details</summary><ul class="checks" style="margin-top:6px">${e.chk.map((c,i)=>`<li class="cr"><span class="${c[0]?'ok':'x'}" aria-label="${c[0]?'Pass':'Fail'}">${c[0]?'✓':'✗'}</span><span>${c[1]}</span><b class="cv">${c[2]}</b><button type="button" class="info" aria-label="Why ${c[1].toLowerCase()} matters" aria-expanded="false">i</button></li><li class="why"><b>Your rule:</b> ${c[3]}. ${WHY[i]}</li>`).join('')}</ul>
 <div class="tides" style="margin-top:4px">${kj} kJ wave energy${rain?', '+rain+' mm rain':''}</div></details></div>`}
 const F={go:true,maybe:true,no:true};let SEL=null;
@@ -231,7 +239,8 @@ let lastKey='';
 function render(){const E=all();drawCal(E);const live=E.filter(e=>!e.past);const go=live.filter(e=>e.level==='go').sort((a,b)=>a.d.localeCompare(b.d)||a.i-b.i);const may=live.filter(e=>e.level==='maybe');
 const ranked=live.filter(e=>(SEL==='no'||e.level!=='no')&&F[e.level]).sort((a,b)=>a.d.localeCompare(b.d)||a.i-b.i);
 $('top').innerHTML=ranked.length?'<div class="grid">'+ranked.map(e=>card(e,true)).join('')+'</div>':'<div class="card">No windows match your rules and filters.</div>';
-$('days').innerHTML='<div class="grid">'+E.filter(e=>F[e.level]).map(e=>card(e,false)).join('')+'</div>'}
+{const vis=E.filter(e=>F[e.level]),ds=[...new Set(vis.map(e=>e.d))],td=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Paris'}),P=(d,o)=>new Date(d+'T12:00:00+01:00').toLocaleDateString('en-GB',Object.assign({timeZone:'Europe/Paris'},o));
+$('days').innerHTML=vis.length?'<div class="hscroll">'+ds.map(d=>`<section class="dgrp"><h3 class="dh"><b>${P(d,{weekday:'long'})}</b><span>${P(d,{day:'numeric',month:'short'})}</span>${d===td?'<em>Today</em>':''}</h3><div class="dcards">${vis.filter(e=>e.d===d).map(e=>card(e,false)).join('')}</div></section>`).join('')+'</div>':'<div class="card">No windows match your filters.</div>'}}
 function bind(){const ids=[['minH','m'],['maxH','m'],['minP','s'],['maxW','km/h'],['tide','%'],['minE','kJ']];
 ids.forEach(([k,u])=>{const el=$(k);el.value=S[k];const out=$(k==='tide'?'tidev':k+'v');out.textContent=S[k]+(u==='%'?'%':' '+u);
 el.oninput=()=>{S[k]=+el.value;out.textContent=S[k]+(u==='%'?'%':' '+u);save();render()}});
@@ -241,8 +250,10 @@ $('dirs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=b.dataset
 $('reset').onclick=()=>{S=JSON.parse(JSON.stringify(DEF));save();bind();render()}}
 function save(){try{localStorage.setItem('pourvilleRules',JSON.stringify(S))}catch(e){}}
 document.addEventListener('click',ev=>{const g=ev.target.closest('.lg');if(g){SEL=SEL===g.dataset.f?null:g.dataset.f;for(const k in F)F[k]=!SEL||k===SEL;document.querySelectorAll('.lg').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===SEL));g.closest('.legend').classList.toggle('filtering',!!SEL);render();return}const c=ev.target.closest('.mc[data-d]');if(c){goDay(c.dataset.d);return}const t=ev.target.closest('.chartbtn');if(t){const o=t.closest('.card').classList.toggle('xp');t.setAttribute('aria-expanded',o);t.setAttribute('aria-label',o?'Collapse tide chart':'Expand tide chart');return}const b=ev.target.closest('.info');if(!b)return;const o=b.closest('li').nextElementSibling.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+$('camgo').onclick=()=>{const f=document.createElement('iframe');f.src='https://platforms5.joada.net/embeded/embeded.html?uuid=f635e04d-1604-4f53-3831-3430-6d61-63-adc2-19e41e0846fad&type=live&liveicon=1&vsheader=1&tz=Europe/Paris&tsp='+Math.floor(Date.now()/1000)+'&titletext=';f.title='Pourville live webcam';f.setAttribute('allow','autoplay; fullscreen');f.setAttribute('allowfullscreen','');$('camframe').replaceChildren(f)};
 bind();render();setInterval(render,600000);
-fetch('data/forecast.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(!j.D||!j.D.length)return;D=j.D;if(j.T&&j.T.length)T=toT(j.T);$('upd').textContent='Updated '+new Date(j.generated).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'}).replace(',',' at');if(j.sea!=null)$('sea').textContent=j.sea;$('gen').textContent='Forecast updated '+new Date(j.generated).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'})+', from '+(j.source||'Open-Meteo');render()}).catch(()=>{});
+const load=()=>fetch('data/forecast.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(!j.D||!j.D.length)return;D=j.D;if(j.T&&j.T.length)T=toT(j.T);$('upd').textContent='Updated '+new Date(j.generated).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'}).replace(',',' at');if(j.sea!=null)$('sea').textContent=j.sea;$('gen').textContent='Forecast updated '+new Date(j.generated).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'})+', from '+(j.source||'Open-Meteo');render()}).catch(()=>{});
+load();setInterval(load,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 </script>
 </body>
 </html>
