@@ -13,6 +13,7 @@ TZ = ZoneInfo("Europe/Paris")
 SPOT = (49.9227, 1.0331)   # Pourville beach: wind, rain, sunrise
 SEA = (49.97, 1.03)        # offshore point: the wave model has no data on land
 DAYS = 10
+PAST = 2   # days of history kept so the page can scroll back
 HOURS = {0: 10, 1: 15, 2: 21}                    # hour sampled for morning / afternoon / night
 RAIN = {0: (6, 13), 1: (13, 19), 2: (19, 24)}    # hours summed for rain
 TIDE_OFFSET = 5.0   # the page draws tides on a 0-10 m scale; the model gives height above mean sea level
@@ -58,18 +59,18 @@ def build():
     marine = api("https://marine-api.open-meteo.com/v1/marine", {
         "latitude": SEA[0], "longitude": SEA[1], "timezone": "Europe/Paris",
         "hourly": "wave_height,wave_direction,wave_period,wave_peak_period,sea_level_height_msl,sea_surface_temperature",
-        "past_days": 1, "forecast_days": DAYS + 2})
+        "past_days": PAST + 1, "forecast_days": DAYS + 2})
     wx = api("https://api.open-meteo.com/v1/forecast", {
         "latitude": SPOT[0], "longitude": SPOT[1], "timezone": "Europe/Paris", "wind_speed_unit": "kmh",
         "hourly": "wind_speed_10m,wind_direction_10m,precipitation", "daily": "sunrise,sunset",
-        "forecast_days": DAYS + 2})
+        "past_days": PAST, "forecast_days": DAYS + 2})
     mh, wh = marine["hourly"], wx["hourly"]
     ser = lambda blk, k: dict(zip(blk["time"], blk[k]))
     H, P, PP, DR = (ser(mh, k) for k in ("wave_height", "wave_period", "wave_peak_period", "wave_direction"))
     WS, WD, PR = (ser(wh, k) for k in ("wind_speed_10m", "wind_direction_10m", "precipitation"))
     sun = dict(zip(wx["daily"]["time"], zip(wx["daily"]["sunrise"], wx["daily"]["sunset"])))
     days = []
-    for n in range(DAYS):
+    for n in range(-PAST, DAYS):
         d = (today + timedelta(days=n)).isoformat()
         slots, gap = [], None
         for i in range(3):
@@ -88,13 +89,18 @@ def build():
             # energy: ~2 * height^2 * period^2 reproduces Surf-Forecast's kJ figures within ~10%
             slots.append([round(h, 1), compass(dr), round(per), round(2 * h * h * per * per),
                           round(ws), compass(wd), wind_state(wd), round(rain)])
+        if gap and n < 0:   # missing history is simply skipped
+            continue
         if gap:   # the models do not reach this far: keep the days we have instead of failing
             print(f"Forecast ends before {gap[0]} (no {', '.join(gap[1])}); keeping {len(days)} day(s)", file=sys.stderr)
             break
+        if d not in sun:
+            continue
         sr, ss = sun[d]
         days.append([d, sr[11:16], ss[11:16], slots])
-    if len(days) < 3:
-        raise SystemExit(f"Only {len(days)} day(s) of forecast data available, not updating")
+    ahead = [x for x in days if x[0] >= today.isoformat()]
+    if len(ahead) < 3:
+        raise SystemExit(f"Only {len(ahead)} upcoming day(s) of forecast data available, not updating")
     sst = [v for v in mh.get("sea_surface_temperature", []) if v is not None]
     return {
         "generated": datetime.now(TZ).isoformat(timespec="minutes"),
